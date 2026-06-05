@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (Strict Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Secure user profiles and allowances match block
+    match /users/{email} {
+      allow read: if isSignedIn() && isEmailOwner(email);
+      allow create: if isSignedIn() && isEmailOwner(email) && isValidUserAccount(incoming()) && isInitialValues();
+      allow update: if isSignedIn() && isEmailOwner(email) && isValidUserAccount(incoming()) && (
+        // Action: Increment Scans (Normal users using mechanical scanner)
+        (isScanUsageAction() && incoming().diff(existing()).affectedKeys().hasOnly(['scans_used_this_month']))
+      );
+      allow delete: if false; // Accounts cannot be purged directly through the client SDK
+    }
+
+    // Global helper functions enforcing the 8 Pillars of zero-trust security
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailOwner(email) {
+      return request.auth.token.email.lower() == email.lower() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Type checking, size limits, and bounds validations to guard against Denial-of-Wallet attacks
+    function isValidUserAccount(data) {
+      return data.email is string
+        && data.email.size() <= 128
+        && data.billing_tier is string
+        && (data.billing_tier == 'Free' || data.billing_tier == 'Explorer' || data.billing_tier == 'Pro' || data.billing_tier == 'Lifetime Premium Access')
+        && data.scan_allowance_monthly is int
+        && data.scan_allowance_monthly >= 0
+        && data.scans_used_this_month is int
+        && data.scans_used_this_month >= 0
+        && data.subscription_anniversary_date is string
+        && data.subscription_anniversary_date.size() <= 50;
+    }
+
+    // Initial sign-up parameters are hardcoded and secure from client-side privilege overrides
+    function isInitialValues() {
+      return incoming().billing_tier == 'Free'
+        && incoming().scan_allowance_monthly == 3
+        && incoming().scans_used_this_month == 0;
+    }
+
+    // Limit actions on updates to only changing metrics
+    function isScanUsageAction() {
+      return incoming().email == existing().email
+        && incoming().billing_tier == existing().billing_tier
+        && incoming().scan_allowance_monthly == existing().scan_allowance_monthly
+        && incoming().subscription_anniversary_date == existing().subscription_anniversary_date
+        && incoming().scans_used_this_month <= incoming().scan_allowance_monthly;
+    }
+
+  }
+}

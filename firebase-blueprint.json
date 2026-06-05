@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "User subscription status and monthly mechanical scan allowance.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Unique email matching the authorized user account."
+        },
+        "billing_tier": {
+          "type": "string",
+          "enum": ["Free", "Explorer", "Pro", "Lifetime Premium Access"],
+          "description": "Current premium operational tier."
+        },
+        "scan_allowance_monthly": {
+          "type": "integer",
+          "description": "Total scans permitted per month."
+        },
+        "scans_used_this_month": {
+          "type": "integer",
+          "description": "Accumulated scans of mechanical faults performed since the last anniversary."
+        },
+        "subscription_anniversary_date": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp indicating the next automatic reset cycle trigger."
+        }
+      },
+      "required": [
+        "email",
+        "billing_tier",
+        "scan_allowance_monthly",
+        "scans_used_this_month",
+        "subscription_anniversary_date"
+      ]
+    },
+    "LicenseKey": {
+      "title": "LicenseKey",
+      "description": "Voucher or marketplace code supporting AppSumo and Whop universal redemption.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The unique licensing key character string."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["AppSumo", "Whop"],
+          "description": "Source validation platform of code delivery."
+        },
+        "tier_type": {
+          "type": "string",
+          "enum": ["Explorer", "Pro"],
+          "description": "Licensed dynamic feature tier mapping."
+        },
+        "is_redeemed": {
+          "type": "boolean",
+          "description": "Atomic status indicating whether code redemption is locked."
+        },
+        "redeemed_by_email": {
+          "type": "string",
+          "description": "Target email that processed and claims this code value."
+        }
+      },
+      "required": [
+        "key",
+        "platform",
+        "tier_type",
+        "is_redeemed",
+        "redeemed_by_email"
+      ]
+    }
+  },
+  "firestore": {
+    "users/{email}": {
+      "schema": "UserAccount",
+      "description": "Collection directory mapping authenticated emails to security records containing monthly allowances."
+    },
+    "license_keys/{key}": {
+      "schema": "LicenseKey",
+      "description": "Universal directories of marketplace authorization tokens valid for instant activation."
+    }
+  }
+}

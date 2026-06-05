@@ -1,0 +1,6 @@
+{
+  "name": "MotorSense",
+  "description": "The premier international full-stack vehicle evaluation, mechanical flaw scanning, and parts-cost estimation platform.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
